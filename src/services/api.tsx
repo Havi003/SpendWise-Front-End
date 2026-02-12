@@ -16,6 +16,21 @@ export interface ApiResponse<T> {
   body: T;
 }
 
+interface Transaction {
+  id: string;                 // backend uses UUID
+  transactionDate: string;    // ISO date from Spring
+  description: string;
+  amount: number;
+  category: string;
+  type: 'DEBIT' | 'CREDIT';   // from backend
+  source?: 'bank' | 'mpesa';  // optional if backend doesn't send it
+}
+
+export const getTransactions = (): Promise<AxiosResponse<ApiResponse<Transaction[]>>> => {
+  return api.get('/api/transactions');
+};
+
+
 const api = axios.create({
   baseURL: 'http://localhost:8080',
   headers: {

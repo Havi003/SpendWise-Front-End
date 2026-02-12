@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getTransactions } from '../services/api';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
@@ -24,74 +25,52 @@ export function TransactionsPage() {
   const [editCategory, setEditCategory] = useState('');
 
   // Mock transactions data - KSh amounts
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      id: 1,
-      date: '2025-10-14',
-      description: 'Uber ride to downtown',
-      amount: -1625, // ~12.50 USD converted
-      category: 'Transport',
-      source: 'mpesa',
-      suggested: true,
-    },
-    {
-      id: 2,
-      date: '2025-10-14',
-      description: 'Grocery Store',
-      amount: -11342, // ~87.25 USD converted
-      category: 'Food & Dining',
-      source: 'bank',
-    },
-    {
-      id: 3,
-      date: '2025-10-13',
-      description: 'Salary Deposit',
-      amount: 455000, // ~3500 USD converted
-      category: 'Income',
-      source: 'bank',
-    },
-    {
-      id: 4,
-      date: '2025-10-13',
-      description: 'M-Pesa from John',
-      amount: 6500, // ~50 USD converted
-      category: 'Transfer',
-      source: 'mpesa',
-    },
-    {
-      id: 5,
-      date: '2025-10-12',
-      description: 'Netflix Subscription',
-      amount: -2079, // ~15.99 USD converted
-      category: 'Entertainment',
-      source: 'bank',
-    },
-    {
-      id: 6,
-      date: '2025-10-12',
-      description: 'Restaurant - Downtown Cafe',
-      amount: -5564, // ~42.80 USD converted
-      category: 'Food & Dining',
-      source: 'bank',
-      suggested: true,
-    },
-    {
-      id: 7,
-      date: '2025-10-11',
-      description: 'Electricity Bill',
-      amount: -16250, // ~125 USD converted
-      category: 'Utilities',
-      source: 'mpesa',
-    },
-    {
-      id: 8,
-      date: '2025-10-10',
-      description: 'Gas Station',
-      amount: -5850, // ~45 USD converted
-      category: 'Transport',
-      source: 'bank',
-    },
-  ]);
+const [transactions, setTransactions] = useState<Transaction[]>([]);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState<string | null>(null);
+
+
+useEffect(() => {
+  const loadTransactions = async () => {
+    try {
+      const response = await getTransactions();
+
+      // WsResponse structure → { header, body }
+      const backendTransactions = response.data.body;
+
+      // Map backend → UI format
+      const mapped = backendTransactions.map((t: any) => ({
+        id: t.id,
+        date: t.transactionDate?.split('T')[0], // clean date
+        description: t.description,
+        amount: t.amount,
+        category: t.category,
+        source: t.source || 'mpesa', // fallback if missing
+        suggested: false,
+      }));
+
+      setTransactions(mapped);
+    } catch (err: any) {
+      const message =
+        err.response?.data?.header?.message || 'Failed to load transactions';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  loadTransactions();
+}, []);
+
+if (loading) {
+  return <div className="p-6">Loading transactions...</div>;
+}
+
+if (error) {
+  return <div className="p-6 text-red-500">{error}</div>;
+}
+
+
 
   const categories = [
     'Food & Dining',
